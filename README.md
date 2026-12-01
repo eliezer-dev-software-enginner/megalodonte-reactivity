@@ -283,8 +283,7 @@ MegalodonteApp.run(context -> context.useView(new HomeScreen()), ev -> {
 
 ## License
 
-No license file is present in this repository. The licensing terms require
-confirmation by the project maintainer.
+This project is licensed under the [MIT License](LICENSE).
 
 ## Author
 
