@@ -30,9 +30,18 @@ available in [ForEachStateExample.java](src/main/java/megalodonte/ForEachStateEx
 `ComputedState`, `ForEachState`, and `ListenerManager` are in the `megalodonte`
 package. `ListState` and `Show` are in `megalodonte.v2`.
 
-## Installation (Maven Local)
+## Installation
 
-This build requires a Java 25 toolchain. It resolves `megalodonte-base-desktop:1.0.0-beta`
+Applications normally consume the independently tagged JitPack artifact:
+
+```kotlin
+repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
+dependencies {
+    implementation("com.github.eliezer-dev-software-enginner:megalodonte-reactivity:0.0.0")
+}
+```
+
+For ecosystem development, this build requires a Java 25 toolchain. It resolves `megalodonte-base-desktop:1.0.0-beta`
 from Maven Central or Maven Local; ensure that dependency is available in one
 of those repositories before building. The included Gradle wrapper uses
 Gradle 9.2.0. Run the commands below from the repository root.
@@ -49,7 +58,7 @@ Publish the library locally:
 ./gradlew publishToMavenLocal
 ```
 
-Add it to your project:
+Local consumers use:
 
 ```kotlin
 repositories {
