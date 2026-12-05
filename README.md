@@ -37,7 +37,7 @@ Applications normally consume the independently tagged JitPack artifact:
 ```kotlin
 repositories { mavenCentral(); maven { url = uri("https://jitpack.io") } }
 dependencies {
-    implementation("com.github.eliezer-dev-software-enginner:megalodonte-reactivity:0.0.0")
+    implementation("com.github.eliezer-dev-software-enginner:megalodonte-reactivity:0.0.1")
 }
 ```
 
