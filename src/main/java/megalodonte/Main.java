@@ -20,6 +20,9 @@ public class Main {
      * - ForEachState reactive rendering
      * - Computed states
      * - Conditional component rendering</p>
+     *
+     * <p>Currently empty: it runs no demonstration and returns immediately. See
+     * {@link ForEachStateExample} for a runnable example.</p>
      * 
      * @param args command line arguments
      */
