@@ -28,7 +28,7 @@ be run from this repository alone. A self-contained `ForEachState` example is
 available in [ForEachStateExample.java](src/main/java/megalodonte/ForEachStateExample.java).
 
 `ComputedState`, `ForEachState`, and `ListenerManager` are in the `megalodonte`
-package. `ListState` and `Show` are in `megalodonte.v2`.
+package. `ListState` and `Show` are in `megalodonte`.
 
 ## Installation
 
@@ -81,7 +81,7 @@ the separate UI applications referenced below:
 
 ```java
 import megalodonte.ComputedState;
-import megalodonte.v2.ListState;
+import megalodonte.ListState;
 
 public class Example {
     public static void main(String[] args) {

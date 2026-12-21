@@ -1,4 +1,4 @@
-package megalodonte.v2;
+package megalodonte;
 
 import megalodonte.base.state.ReadableState;
 import org.junit.jupiter.api.Test;

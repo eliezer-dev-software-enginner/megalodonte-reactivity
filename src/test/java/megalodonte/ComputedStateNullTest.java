@@ -1,6 +1,6 @@
 package megalodonte;
 
-import megalodonte.v2.ListState;
+import megalodonte.ListState;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.atomic.AtomicInteger;

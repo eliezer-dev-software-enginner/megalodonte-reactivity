@@ -2,7 +2,7 @@ package megalodonte;
 
 import megalodonte.base.state.State;
 import megalodonte.base.state.SubscriptionScope;
-import megalodonte.v2.ListState;
+import megalodonte.ListState;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
