@@ -8,32 +8,62 @@ import java.util.List;
  * Exemplo de uso do ForEachState
  * 
  * Este exemplo demonstra como usar o ForEachState para criar uma lista
- * de componentes UI que reagem a mudanças em um State<List<T>>
+ * de componentes UI que reagem a mudanças em um State&lt;List&lt;T&gt;&gt;
+ *
+ * <p>Console demonstration without JavaFX: each step replaces the list with a new one and
+ * prints the components, showing that only positions whose item changed get a new component.
  */
 public class ForEachStateExample {
     
     // Componente simples de exemplo
+    /** Stand-in for a UI component: holds the text it would display. */
     public static class TextComponent {
         private String text;
         
+        /**
+         * Creates the component for one list item.
+         *
+         * @param text the item text
+         */
         public TextComponent(String text) {
             this.text = text;
         }
         
+        /**
+         * Changes the text in place; {@code ForEachState} never calls it, it replaces components instead.
+         *
+         * @param text the new text
+         */
         public void setText(String text) {
             this.text = text;
         }
         
+        /**
+         * Returns the displayed text.
+         *
+         * @return the text
+         */
         public String getText() {
             return text;
         }
         
+        /**
+         * Debug form printed by the example.
+         *
+         * @return the text wrapped in {@code TextComponent{text='...'}}
+         */
         @Override
         public String toString() {
             return "TextComponent{text='" + text + "'}";
         }
     }
     
+    /**
+     * Runs the demonstration: add, remove, rename and clear, printing the products and the
+     * components after each step.
+     *
+     * @param args ignored
+     */
     public static void main(String[] args) {
         // Estado que contém a lista de produtos
         State<List<String>> produtosState = State.of(Arrays.asList("Produto A", "Produto B"));

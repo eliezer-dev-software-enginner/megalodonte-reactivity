@@ -19,6 +19,17 @@ import java.util.function.Predicate;
  * names.add("Charlie");
  * names.removeIf(name -> name.startsWith("A"));
  * }</pre>
+ *
+ * <p>Every mutator works copy-on-write: it builds a new list, stores it and notifies the
+ * listeners with it, so a listener can compare the old and new list references. Change
+ * detection in {@link #set(List)} is by reference, not by content. The list returned by
+ * {@link #get()} is the live internal list; mutating it directly does not notify anyone
+ * (call {@link #refresh()} afterwards, or use the mutators).</p>
+ *
+ * <p>Listeners run synchronously on the calling thread and the listener list is not
+ * synchronized: use a {@code ListState} that feeds the UI only from the JavaFX Application
+ * Thread. Subscriptions are registered in {@link ListenerManager}, so those made while a
+ * screen renders are removed when that render is discarded.</p>
  * 
  * @param <E> type of elements in the list
  * @author Eliezer
@@ -29,6 +40,12 @@ public class ListState<E> implements ReadableState<List<E>> {
     private volatile List<E> value;
     private final List<Consumer<List<E>>> listeners = new ArrayList<>();
 
+    /**
+     * Creates the state with a private copy of {@code initial}, so later changes to the
+     * caller's list are not seen.
+     *
+     * @param initial starting items; {@code null} gives an empty list
+     */
     public ListState(List<E> initial) {
         this.value = initial != null ? new ArrayList<>(initial) : new ArrayList<>();
     }
@@ -47,6 +64,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Creates a new ListState with the specified initial list.
+     * (This overload takes no list: it starts empty, with a mutable internal list.)
      *
      * @param <E> type of elements
      * @return a new ListState instance with empty list
@@ -57,13 +75,19 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Returns the current list value of this state.
+     * This is the internal list, not a copy: mutating it changes the state silently.
      * 
-     * @return current list
+     * @return current list; {@code null} only after {@code set(null)}
      */
     public List<E> get() {
         return value;
     }
 
+    /**
+     * Tells whether the list reference is null, which only happens after {@code set(null)}.
+     *
+     * @return {@code true} if the current list is null
+     */
     @Override
     public boolean isNull() {
         return get() == null;
@@ -71,6 +95,9 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Sets a new list for this state and notifies all subscribers if the list changed.
+     * "Changed" means a different list instance; an equal copy still notifies. The list is
+     * stored as given, not copied, so keep no other reference to it. {@code null} is accepted
+     * but makes the mutators throw {@link NullPointerException} until a list is set again.
      * 
      * @param newList new list to set
      */
@@ -94,6 +121,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Subscribes to list changes and immediately calls the listener with the current list.
+     * If that first call throws, the listener is removed and the exception propagates.
      * 
      * @param listener to be notified of list changes
      */
@@ -108,6 +136,8 @@ public class ListState<E> implements ReadableState<List<E>> {
      * Subscribes to list changes WITHOUT firing immediately with the current value.
      * Use this when you only care about future changes, not the current state.
      * Contrast with {@link #subscribe(Consumer)}, which fires immediately on registration.
+     * Remove it with {@link #unsubscribe(Consumer)}; it is also registered in
+     * {@link ListenerManager} like {@code subscribe}.
      *
      * @param listener to be notified of list changes
      */
@@ -117,6 +147,12 @@ public class ListState<E> implements ReadableState<List<E>> {
         // intencionalmente não chama listener.accept(value) aqui
     }
 
+    /**
+     * Removes a listener added with {@link #subscribe(Consumer)} or {@link #onChange(Consumer)}.
+     *
+     * @param listener the exact listener instance
+     * @return {@code true} if it was registered and has been removed
+     */
     @Override public boolean unsubscribe(Consumer<List<E>> listener) {
         ListenerManager.unregister(listener);
         return listeners.remove(listener);
@@ -129,6 +165,8 @@ public class ListState<E> implements ReadableState<List<E>> {
      * Useful when items inside the list are mutated in-place and you need
      * to propagate the change reactively.
      * </p>
+     * Derived views from {@link #filter(Predicate)} or {@link #map} compare their results
+     * by content and do not forward a refresh whose filtered list is equal to the previous one.
      */
     public void refresh() {
         for (var listener : List.copyOf(listeners)) {
@@ -137,7 +175,7 @@ public class ListState<E> implements ReadableState<List<E>> {
     }
 
     /**
-     * Adds an item to the list.
+     * Adds an item to the end of the list and notifies listeners.
      * 
      * @param item item to be added
      */
@@ -149,6 +187,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Adds all items from the specified collection to the list.
+     * Listeners are notified even when the collection is empty.
      * 
      * @param items collection of items to be added
      * @throws IllegalArgumentException if items is null
@@ -165,6 +204,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Adds all items from the specified array to the list.
+     * Listeners are notified even when the array is empty.
      * 
      * @param items array of items to be added
      * @throws IllegalArgumentException if items is null
@@ -181,6 +221,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Removes the last item from the list.
+     * Does nothing (and notifies nobody) when the list is empty.
      */
     public void removeLast() {
         if (value.isEmpty()) {
@@ -194,6 +235,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Clears all items from the list.
+     * Always notifies, even when the list was already empty.
      */
     public void clear() {
         set(new ArrayList<>());
@@ -201,6 +243,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Removes items from the list that match the specified predicate.
+     * Notifies only when at least one item was removed.
      * 
      * @param filter predicate to remove items
      */
@@ -224,9 +267,12 @@ public class ListState<E> implements ReadableState<List<E>> {
     /**
      * Creates a reactive read-only view containing only items that match the predicate.
      * The filtered view is recalculated whenever this list changes.
+     * It is lazy: it observes this list only while it has listeners, and it notifies them
+     * only when the filtered result differs by content ({@code List.equals}).
      *
      * @param predicate condition used to retain items
      * @return a reactive filtered view of this list
+     * @throws NullPointerException if {@code predicate} is null
      */
     public ReadableState<List<E>> filter(Predicate<? super E> predicate) {
         Objects.requireNonNull(predicate, "predicate");
@@ -235,6 +281,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Removes the first occurrence of the specified item from the list.
+     * Items are compared with {@code equals}; listeners are notified only on removal.
      * 
      * @param item item to be removed
      * @return true if the item was removed, false otherwise
@@ -296,6 +343,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Replaces an item at a specific position in the list.
+     * Always notifies, even when the new item equals the old one.
      * 
      * @param index index of the item to be replaced
      * @param newItem new item
@@ -313,6 +361,7 @@ public class ListState<E> implements ReadableState<List<E>> {
 
     /**
      * Replaces the first occurrence of a specified item in the list.
+     * Items are compared with {@code equals}; listeners are notified only when one is found.
      * 
      * @param oldItem item to be replaced
      * @param newItem new item
@@ -397,6 +446,9 @@ public class ListState<E> implements ReadableState<List<E>> {
     /**
      * Updates the first item matching the predicate by applying the update function.
      * This is more efficient than remove-then-add for large lists.
+     * Only the first match is updated. The list is copied and listeners are notified even if
+     * {@code updater} returns the same (possibly mutated) instance, which is why
+     * {@link #set(List)} compares references instead of content.
      * 
      * @param predicate to find the item to update
      * @param updater function that takes the old item and returns the updated item
