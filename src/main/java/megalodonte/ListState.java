@@ -1,4 +1,4 @@
-package megalodonte.v2;
+package megalodonte;
 
 import megalodonte.ListenerManager;
 import megalodonte.base.state.ReadableState;

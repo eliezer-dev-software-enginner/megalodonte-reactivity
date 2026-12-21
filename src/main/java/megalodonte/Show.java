@@ -1,4 +1,4 @@
-package megalodonte.v2;
+package megalodonte;
 
 import javafx.animation.Animation;
 import javafx.scene.layout.Priority;

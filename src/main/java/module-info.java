@@ -8,5 +8,4 @@ module megalodonte.reactivity.desktop {
     requires transitive javafx.graphics;
 
     exports megalodonte;
-    exports megalodonte.v2;
 }

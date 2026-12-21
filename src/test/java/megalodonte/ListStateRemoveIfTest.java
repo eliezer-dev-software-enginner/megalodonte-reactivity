@@ -1,4 +1,4 @@
-package megalodonte.v2;
+package megalodonte;
 
 import org.junit.jupiter.api.Test;
 
