@@ -29,8 +29,8 @@ import java.util.function.Supplier;
  */
 public final class Show extends Component implements megalodonte.contracts.ConditionalContent<Component> {
     private final ReadableState<Boolean> condition;
-    private final Component trueChild;
-    private final Component falseChild; // null no modo single
+    private Component trueChild;
+    private Component falseChild; // null no modo single
 
     private Transition transition; // null = sem animação
 
@@ -58,6 +58,7 @@ public final class Show extends Component implements megalodonte.contracts.Condi
     }
 
     /**
+     *
      * Adds the branch nodes to the box, applies the current condition without animation and
      * subscribes to later changes (the subscription applies the current value once more, which
      * is harmless).
@@ -66,6 +67,7 @@ public final class Show extends Component implements megalodonte.contracts.Condi
      * @param trueChild  branch shown while the condition is true
      * @param falseChild branch shown while it is false, or {@code null} to show nothing
      */
+    @Deprecated
     private Show(ReadableState<Boolean> condition,
                  Component trueChild,
                  Component falseChild) {
@@ -90,6 +92,47 @@ public final class Show extends Component implements megalodonte.contracts.Condi
 
         applyVisibility(condition.get());
         condition.subscribe(this::applyVisibility);
+    }
+
+    //v2
+    private Show(ReadableState<Boolean> condition,
+                 Supplier<Component> childFactory,
+                 Supplier<Component> falseChildFactory) {
+        super(new VBox());
+        this.condition = condition;
+
+        VBox box = (VBox) node;
+        // 1. "Camisa de força" vertical: Força a VBox a ter EXATAMENTE a altura do filho visível
+        box.setMinHeight(Region.USE_PREF_SIZE);
+        box.setMaxHeight(Region.USE_PREF_SIZE);
+
+        // 2. Garante que se o pai for outra VBox, ele nunca vai esticar este componente verticalmente
+        VBox.setVgrow(box, Priority.NEVER);
+
+        //adiciona já na inicialização se houver como né(se a condição já for verdadeira)
+        if(condition().get()){//só invoca o componente filho se a condição for true (lazy)
+            this.trueChild = childFactory.get();
+            if (falseChildFactory != null) {
+                this.falseChild = falseChildFactory.get();
+                box.getChildren().addAll(trueChild.getJavaFxNode(), falseChild.getJavaFxNode());
+            } else {
+                box.getChildren().add(trueChild.getJavaFxNode());
+            }
+        }
+        applyVisibility_v2(condition.get());
+
+        condition.subscribe(newCondition-> {
+            if(newCondition){
+                this.trueChild = childFactory.get();//lazy
+                if (falseChildFactory != null) {
+                    this.falseChild = falseChildFactory.get();
+                    box.getChildren().addAll(trueChild.getJavaFxNode(), falseChild.getJavaFxNode());
+                } else {
+                    box.getChildren().add(trueChild.getJavaFxNode());
+                }
+            }
+            applyVisibility_v2(newCondition);
+        });
     }
 
     // Fluent — encadeia após o when()
@@ -138,9 +181,18 @@ public final class Show extends Component implements megalodonte.contracts.Condi
      *
      * @param value the condition value
      */
+    @Deprecated
     private void applyVisibility(boolean value) {
         applyTo(trueChild, value);
         if (falseChild != null) applyTo(falseChild, !value);
+    }
+
+    //v2
+    private void applyVisibility_v2(boolean value) {
+        if(trueChild!=null){
+            applyTo(trueChild, value);
+            if (falseChild != null) applyTo(falseChild, !value);
+        }
     }
 
     /**
@@ -184,7 +236,7 @@ public final class Show extends Component implements megalodonte.contracts.Condi
      */
     public static Show when(ReadableState<Boolean> condition,
                             Supplier<Component> childFactory) {
-        return new Show(condition, childFactory.get(), null);
+        return new Show(condition, childFactory, null);
     }
 
     // Factory: modo ternário (alterna entre dois filhos)
