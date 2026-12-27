@@ -95,6 +95,7 @@ public final class Show extends Component implements megalodonte.contracts.Condi
     }
 
     //v2
+    //v2
     private Show(ReadableState<Boolean> condition,
                  Supplier<Component> childFactory,
                  Supplier<Component> falseChildFactory) {
@@ -109,30 +110,28 @@ public final class Show extends Component implements megalodonte.contracts.Condi
         // 2. Garante que se o pai for outra VBox, ele nunca vai esticar este componente verticalmente
         VBox.setVgrow(box, Priority.NEVER);
 
-        //adiciona já na inicialização se houver como né(se a condição já for verdadeira)
-        if(condition().get()){//só invoca o componente filho se a condição for true (lazy)
-            this.trueChild = childFactory.get();
-            if (falseChildFactory != null) {
+        Runnable syncBranches = () -> {
+            boolean current = condition.get();
+            if (current && this.trueChild == null) {
+                this.trueChild = childFactory.get();
+            }
+            if (!current && falseChildFactory != null && this.falseChild == null) {
                 this.falseChild = falseChildFactory.get();
-                box.getChildren().addAll(trueChild.getJavaFxNode(), falseChild.getJavaFxNode());
-            } else {
-                box.getChildren().add(trueChild.getJavaFxNode());
             }
-        }
-        applyVisibility_v2(condition.get());
 
-        condition.subscribe(newCondition-> {
-            if(newCondition){
-                this.trueChild = childFactory.get();//lazy
-                if (falseChildFactory != null) {
-                    this.falseChild = falseChildFactory.get();
-                    box.getChildren().addAll(trueChild.getJavaFxNode(), falseChild.getJavaFxNode());
-                } else {
-                    box.getChildren().add(trueChild.getJavaFxNode());
-                }
+            box.getChildren().clear();
+            if (this.trueChild != null) {
+                box.getChildren().add(this.trueChild.getJavaFxNode());
             }
-            applyVisibility_v2(newCondition);
-        });
+            if (this.falseChild != null) {
+                box.getChildren().add(this.falseChild.getJavaFxNode());
+            }
+
+            applyVisibility_v2(current);
+        };
+
+        syncBranches.run();
+        condition.subscribe(ignored -> syncBranches.run());
     }
 
     // Fluent — encadeia após o when()
@@ -188,10 +187,13 @@ public final class Show extends Component implements megalodonte.contracts.Condi
     }
 
     //v2
+//v2
     private void applyVisibility_v2(boolean value) {
-        if(trueChild!=null){
+        if (trueChild != null) {
             applyTo(trueChild, value);
-            if (falseChild != null) applyTo(falseChild, !value);
+        }
+        if (falseChild != null) {
+            applyTo(falseChild, !value);
         }
     }
 
